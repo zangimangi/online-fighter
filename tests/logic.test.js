@@ -147,4 +147,192 @@ ok('トレーニング: ダミーは攻撃せず、HP0でリセットされる',
   assert.strictEqual(f.phase, 'fight', 'ラウンド終了にならない');
 });
 
+/* ===== v0.2.0 SF2踏襲の追加テスト ===== */
+function inp(o) { const i = emptyInput(); Object.assign(i, o || {}); return i; }
+const E = emptyInput();
+
+ok('コマンド入力: ↓↘→＋前スワイプ(強)で波動拳', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 520);
+  f.step(inp({ d: true }), E); f.step(inp({ d: true }), E);
+  f.step(inp({ d: true, r: true }), E); f.step(inp({ d: true, r: true }), E);
+  f.step(inp({ r: true }), E);
+  f.step(act('strong'), E);
+  assert.strictEqual(f.f[0].move, 'sp1', 'コマンド成立で必殺1になる');
+  run(f, 80);
+  assert.strictEqual(f.f[1].hp, 930);
+});
+
+ok('コマンド入力: ↓↘→＋タップ(弱)でも波動拳（補助入力）', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 520);
+  f.step(inp({ d: true }), E);
+  f.step(inp({ d: true, r: true }), E);
+  f.step(inp({ r: true }), E);
+  f.step(act('weak'), E);
+  assert.strictEqual(f.f[0].move, 'sp1');
+});
+
+ok('コマンド入力: →↓↘＋上スワイプ(対空)で昇龍拳', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 520);
+  f.step(inp({ r: true }), E);
+  f.step(inp({ d: true }), E);
+  f.step(inp({ d: true, r: true }), E);
+  f.step(act('aa'), E);
+  assert.strictEqual(f.f[0].move, 'sp2');
+});
+
+ok('コマンド入力: ↓↙←＋後ろスワイプ(投げ)で旋風脚', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 700);
+  f.step(inp({ d: true }), E);
+  f.step(inp({ d: true, l: true }), E);
+  f.step(inp({ l: true }), E);
+  f.step(act('throw'), E);
+  assert.strictEqual(f.f[0].move, 'sp3');
+});
+
+ok('コマンド入力: ↓↘→↓↘→＋前スワイプで超必殺', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 700);
+  f.f[0].gauge = 100;
+  for (let n = 0; n < 2; n++) {
+    f.step(inp({ d: true }), E);
+    f.step(inp({ d: true, r: true }), E);
+    f.step(inp({ r: true }), E);
+  }
+  f.step(act('strong'), E);
+  assert.strictEqual(f.f[0].move, 'super');
+  run(f, 140);
+  assert.strictEqual(f.f[1].hp, 1000 - 220);
+});
+
+ok('コマンドなしの前スワイプは通常の強攻撃（必殺にならない）', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 520);
+  f.step(act('strong'), E);
+  assert.strictEqual(f.f[0].move, 'strong');
+  run(f, 40);
+  assert.strictEqual(f.f[1].hp, 1000, '間合い外で空振り');
+});
+
+ok('簡易入力: 必殺3(旋風脚)が移動しながら当たる', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 440, 560);
+  f.step(act('sp3'), E);
+  run(f, 45);
+  assert.strictEqual(f.f[1].hp, 1000 - 90);
+});
+
+ok('通常技キャンセル: 弱がヒットすれば必殺1に繋がる', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  f.step(act('weak'), E); run(f, 3);
+  f.step(act('sp1'), E);
+  run(f, 6);
+  assert.strictEqual(f.f[0].move, 'sp1', 'ヒット後の先行入力でキャンセルが成立');
+  run(f, 80);
+  assert.strictEqual(f.f[1].hp, 1000 - 40 - 70);
+});
+
+ok('空振りした通常技は必殺キャンセルできない', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 800);
+  f.step(act('weak'), E); run(f, 4);
+  f.step(act('sp1'), E);
+  run(f, 30);
+  assert.strictEqual(f.f[0].move, null);
+  assert.strictEqual(f.projectiles.length, 0);
+  assert.strictEqual(f.f[1].hp, 1000);
+});
+
+ok('先行入力バッファ: 技の終わり際の入力が次に発動する', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 300, 800);
+  f.step(act('weak'), E); run(f, 11);
+  f.step(act('strong'), E);
+  let saw = false;
+  for (let k = 0; k < 15; k++) { f.step(E, E); if (f.f[0].state === 'attack' && f.f[0].move === 'strong') { saw = true; break; } }
+  assert.ok(saw, 'バッファされた強攻撃が発動する');
+});
+
+ok('ヒットストップ: ヒットした瞬間にfreezeTが入る', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  f.step(act('weak'), E);
+  let froze = 0;
+  for (let k = 0; k < 12; k++) { f.step(E, E); if (f.f[1].hp < 1000) { froze = f.freezeT; break; } }
+  assert.strictEqual(froze, MOVES.weak.hitstop);
+});
+
+ok('中段: ジャンプ攻撃はしゃがみガードで防げず、立ちガードで防げる', () => {
+  function jumpAttack(f, early, late) {
+    f.step(inp({ u: true }), early);
+    for (let k = 0; k < 20 && f.f[0].y < 40; k++) f.step(E, early);
+    f.step(act('weak'), late);
+    run(f, 30, E, late);
+  }
+  let f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  jumpAttack(f, inp({ r: true, d: true }), inp({ r: true, d: true }));
+  assert.strictEqual(f.f[1].hp, 960, 'しゃがみガードでは中段を受ける');
+  f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  jumpAttack(f, E, inp({ r: true }));
+  assert.strictEqual(f.f[1].hp, 1000, '立ちガードで中段を防ぐ');
+});
+
+ok('気絶: 短時間の連続被弾でスタンし無防備になる', () => {
+  const f = new Fight('versus'); toFightPhase(f);
+  for (let n = 0; n < 4; n++) { place(f, 500, 575); f.step(act('strong'), E); run(f, 40); }
+  assert.strictEqual(f.f[1].state, 'dizzy');
+  const hpBefore = f.f[1].hp;
+  place(f, 500, 560);
+  f.step(act('weak'), E); run(f, 25);
+  assert.strictEqual(f.f[1].hp, hpBefore - 40, '気絶中はガードできず被弾する');
+});
+
+ok('レバー↙: しゃがみガードが成立し、その間は移動しない', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  const db = inp({ r: true, d: true });
+  const x0 = f.f[1].x;
+  run(f, 30, E, db);
+  assert.strictEqual(f.f[1].x, x0, '↙入力中は移動しない');
+  f.step(act('weak'), db); run(f, 25, E, db);
+  assert.strictEqual(f.f[1].hp, 1000, '通常技をしゃがみガード');
+  f.step(act('low'), db); run(f, 25, E, db);
+  assert.strictEqual(f.f[1].hp, 1000, '下段もしゃがみガード');
+});
+
+ok('レバー↓: ただのしゃがみでガード判定はなく移動もしない', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  const dOnly = inp({ d: true });
+  const x0 = f.f[1].x;
+  run(f, 30, E, dOnly);
+  assert.strictEqual(f.f[1].x, x0, '↓入力中は移動しない');
+  f.step(act('weak'), dOnly); run(f, 25, E, dOnly);
+  assert.strictEqual(f.f[1].hp, 960, 'ガードにはならず被弾する');
+});
+
+ok('レバー←: 通常時は後退歩行し、攻撃が届く状況では立ちガードになる', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  const back = inp({ r: true });
+  const x0 = f.f[1].x;
+  run(f, 20, E, back);
+  assert.ok(f.f[1].x > x0 + 40, '後退歩行する');
+  place(f, 500, 560);
+  f.step(act('weak'), back); run(f, 25, E, back);
+  assert.strictEqual(f.f[1].hp, 1000, '立ちガード成立');
+});
+
+ok('ガード硬直中は入力を受け付けない（攻撃が出ない）', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 560);
+  const guard = inp({ r: true });
+  f.step(act('weak'), guard); run(f, 6, E, guard);
+  assert.strictEqual(f.f[1].state, 'block');
+  let attacked = false;
+  for (let k = 0; k < 50; k++) {
+    f.step(E, k === 2 ? act('weak') : E);
+    if (f.f[1].state === 'attack') attacked = true;
+  }
+  assert.ok(!attacked, 'ガード硬直中の入力では攻撃しない');
+  assert.strictEqual(f.f[0].hp, 1000);
+});
+
+ok('SF2式投げ: 接近時の強攻撃は投げになる', () => {
+  const f = new Fight('versus'); toFightPhase(f); place(f, 500, 550);
+  f.step(act('strong'), E);
+  assert.strictEqual(f.f[0].move, 'throw');
+  run(f, 30);
+  assert.strictEqual(f.f[1].hp, 1000 - 110);
+});
+
 console.log('\n' + passed + '件すべてPASS');

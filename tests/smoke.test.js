@@ -44,6 +44,9 @@ Object.defineProperty(global, 'navigator', { value: {}, configurable: true });
 const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 eval(src);
 
+if (els['screen-game'].classList.contains('hidden') || !els['screen-title'].classList.contains('hidden')) {
+  console.error('FAIL: ?training 自動開始後にゲーム画面が表示されていません'); process.exit(1);
+}
 if (!rafCb) { console.error('FAIL: rAFが開始されていません（トレーニング自動開始）'); process.exit(1); }
 let frames = 0;
 while (rafCb && frames < 600) {

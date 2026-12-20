@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ONLINE FIGHTER</title>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
@@ -13,7 +13,7 @@
   <!-- タイトル -->
   <section id="screen-title" class="screen">
     <h1 class="logo">ONLINE<br>FIGHTER</h1>
-    <div class="ver">v0.1.0</div>
+    <div class="ver">v0.2.0</div>
     <button id="btn-online" class="btn main">オンライン対戦</button>
     <button id="btn-training" class="btn">トレーニング</button>
   </section>
@@ -64,6 +64,12 @@
       <div id="net-info"></div>
       <button id="btn-exit" class="btn small exit">退出</button>
 
+      <!-- 横画面案内（縦画面のときだけ表示） -->
+      <div id="rotate-overlay">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <div>横画面にしてください</div>
+      </div>
+
       <!-- 結果 -->
       <div id="result" class="hidden">
         <div id="result-text"></div>
@@ -80,6 +86,6 @@
   </section>
 
 </div>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
