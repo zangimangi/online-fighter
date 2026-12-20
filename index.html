@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ONLINE FIGHTER</title>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル -->
+  <section id="screen-title" class="screen">
+    <h1 class="logo">ONLINE<br>FIGHTER</h1>
+    <div class="ver">v0.1.0</div>
+    <button id="btn-online" class="btn main">オンライン対戦</button>
+    <button id="btn-training" class="btn">トレーニング</button>
+  </section>
+
+  <!-- オンライン メニュー -->
+  <section id="screen-online" class="screen hidden">
+    <h2 class="head">オンライン対戦</h2>
+    <button id="btn-create" class="btn main">ルームを作成</button>
+    <div class="join-row">
+      <input id="input-code" type="text" inputmode="latin" autocomplete="off"
+             placeholder="招待コード" maxlength="6">
+      <button id="btn-join" class="btn">参加</button>
+    </div>
+    <div id="online-msg" class="msg"></div>
+    <button id="btn-online-back" class="btn small">戻る</button>
+  </section>
+
+  <!-- 待機ルーム -->
+  <section id="screen-wait" class="screen hidden">
+    <h2 class="head">ルーム待機中</h2>
+    <div class="code-label">招待コード</div>
+    <div id="room-code" class="room-code">------</div>
+    <input id="room-url" type="text" readonly>
+    <button id="btn-copy" class="btn small">URLをコピー</button>
+    <div id="wait-msg" class="msg">相手の参加を待っています…</div>
+    <button id="btn-wait-leave" class="btn small">ルームを出る</button>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="screen-game" class="screen hidden">
+    <div id="stage-wrap">
+      <canvas id="game" width="960" height="540"></canvas>
+      <div id="hud">
+        <div class="side left">
+          <div class="hpbar"><div id="hp1" class="hpfill p1"></div></div>
+          <div class="gauge"><div id="gauge1" class="gaugefill"></div></div>
+          <div id="wins1" class="wins"></div>
+        </div>
+        <div id="timer">99</div>
+        <div class="side right">
+          <div class="hpbar"><div id="hp2" class="hpfill p2"></div></div>
+          <div class="gauge"><div id="gauge2" class="gaugefill"></div></div>
+          <div id="wins2" class="wins"></div>
+        </div>
+      </div>
+      <div id="announce"></div>
+      <div id="sub-announce"></div>
+      <div id="net-info"></div>
+      <button id="btn-exit" class="btn small exit">退出</button>
+
+      <!-- 結果 -->
+      <div id="result" class="hidden">
+        <div id="result-text"></div>
+        <button id="btn-rematch" class="btn main">再戦</button>
+        <button id="btn-result-exit" class="btn">退出</button>
+      </div>
+
+      <!-- タッチ操作 -->
+      <div id="touch-ui">
+        <div id="stick"><div id="stick-knob"></div></div>
+        <div id="attack-zone"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
